@@ -1,7 +1,7 @@
 <Solution>
+  <Project Path="SiteAvailableScanner.UI/SiteAvailableScanner.UI.csproj" />
   <Project Path="SiteAwaliableScaner/SiteAwaliableScaner.csproj" />
   <Project Path="SiteAwaliableScanner.Application/SiteAwaliableScanner.Application.csproj" />
   <Project Path="SiteAwaliableScanner.Domain/SiteAwaliableScanner.Domain.csproj" />
   <Project Path="SiteAwaliableScanner.Infrastructure/SiteAwaliableScanner.Infrastructure.csproj" />
-  <Project Path="SiteAwaliableScanner.UI/SiteAwaliableScanner.UI.csproj" />
 </Solution>
