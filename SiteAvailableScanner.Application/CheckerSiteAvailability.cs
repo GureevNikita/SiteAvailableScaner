@@ -1,4 +1,4 @@
-namespace SiteAwaliableScanner.Application;
+namespace SiteAvailableScanner.Application;
 
 public class CheckerSiteAvailability
 {

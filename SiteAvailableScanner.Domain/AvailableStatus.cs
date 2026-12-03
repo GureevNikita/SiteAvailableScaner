@@ -1,4 +1,4 @@
-namespace SiteAwaliableScanner.Domain;
+namespace SiteAvailableScanner.Domain;
 
 public enum AvailableStatus
 {

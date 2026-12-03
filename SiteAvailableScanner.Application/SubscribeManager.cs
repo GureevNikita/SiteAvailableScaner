@@ -1,0 +1,53 @@
+using SiteAvailableScanner.Domain;
+
+namespace SiteAvailableScanner.Application;
+
+public class SubscribeManager
+{
+    private readonly Dictionary<Guid, User> _users = new();
+    private readonly Dictionary<Guid, Site> _sites = new();
+
+    public void AddSubscription(Subscription subscription);
+    
+    public bool AddUser(User user) => _users.TryAdd(user.Id, user);
+    public bool Remove(Guid userId) => _users.Remove(userId);
+
+    public IEnumerable<(Guid userId, User user)> GetUsers()
+    {
+        foreach (var (userId, user) in _users)
+            yield return (userId, user);
+    }
+
+    public bool TryGetSubscriptionsByUserId(Guid userId, out List<Subscription>? subscriptions)
+    {
+        if (_users.TryGetValue(userId, out var user))
+        {
+            subscriptions = user.Subscriptions;
+            return true;
+        }
+
+        subscriptions = null;
+        return false;
+    }
+
+    public bool AddSite(Site site) => _sites.TryAdd(site.Id, site);
+    public bool RemoveSite(Guid siteId) => _sites.Remove(siteId);
+
+    public IEnumerable<(Guid siteId, Site site)> GetSites()
+    {
+        foreach (var (siteId, site) in _sites)
+            yield return (siteId, site);
+    }
+
+    public bool TryGetSubscriptionsBySiteId(Guid siteId, out List<Subscription>? subscriptions)
+    {
+        if (_sites.TryGetValue(siteId, out var site))
+        {
+            subscriptions = site.Subscriptions;
+            return true;
+        }
+
+        subscriptions = null;
+        return false;
+    }
+}
