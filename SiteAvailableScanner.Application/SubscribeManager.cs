@@ -1,4 +1,5 @@
 using SiteAvailableScanner.Domain;
+using SiteAvailableScanner.Domain.Entities;
 
 namespace SiteAvailableScanner.Application;
 
@@ -7,7 +8,7 @@ public class SubscribeManager
     private readonly Dictionary<Guid, User> _users = new();
     private readonly Dictionary<Guid, SiteMonitor> _sites = new();
 
-    public void AddSubscription(Subscription subscription)
+    public void AddSubscription(Subscription_WILL_BE_DELETED subscriptionWillBeDeleted)
     {
         throw new NotImplementedException();
     }
@@ -21,11 +22,11 @@ public class SubscribeManager
             yield return (userId, user);
     }
 
-    public bool TryGetSubscriptionsByUserId(Guid userId, out List<Subscription>? subscriptions)
+    public bool TryGetSubscriptionsByUserId(Guid userId, out List<Subscription_WILL_BE_DELETED>? subscriptions)
     {
         if (_users.TryGetValue(userId, out var user))
         {
-            subscriptions = user.Subscriptions;
+            subscriptions = user.Subscriptions_WILL_BE_DELETED;
             return true;
         }
 
@@ -42,7 +43,7 @@ public class SubscribeManager
             yield return (siteId, site);
     }
 
-    public bool TryGetSubscriptionsBySiteId(Guid siteId, out List<Subscription>? subscriptions)
+    public bool TryGetSubscriptionsBySiteId(Guid siteId, out List<Subscription_WILL_BE_DELETED>? subscriptions)
     {
         if (_sites.TryGetValue(siteId, out var site))
         {

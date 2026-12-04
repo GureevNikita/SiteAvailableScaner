@@ -1,6 +1,6 @@
 namespace SiteAvailableScanner.Domain;
 
-public class Subscription
+public class Subscription_WILL_BE_DELETED
 {
     public Guid Id { get; init; } = Guid.NewGuid();
 

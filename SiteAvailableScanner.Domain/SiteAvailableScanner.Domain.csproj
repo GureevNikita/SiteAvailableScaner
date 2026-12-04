@@ -9,10 +9,8 @@
 
     <ItemGroup>
       <Folder Include="Common\" />
-      <Folder Include="Entities\" />
       <Folder Include="Rules\" />
       <Folder Include="Services\" />
-      <Folder Include="ValueObjects\" />
     </ItemGroup>
 
 </Project>
