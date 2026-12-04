@@ -7,8 +7,11 @@ public class SubscribeManager
     private readonly Dictionary<Guid, User> _users = new();
     private readonly Dictionary<Guid, Site> _sites = new();
 
-    public void AddSubscription(Subscription subscription);
-    
+    public void AddSubscription(Subscription subscription)
+    {
+        throw new NotImplementedException();
+    }
+
     public bool AddUser(User user) => _users.TryAdd(user.Id, user);
     public bool Remove(Guid userId) => _users.Remove(userId);
 
