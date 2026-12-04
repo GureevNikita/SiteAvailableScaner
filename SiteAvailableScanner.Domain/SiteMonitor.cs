@@ -1,6 +1,6 @@
 namespace SiteAvailableScanner.Domain;
 
-public class Site
+public class SiteMonitor
 {
     public Guid Id { get; set; }
     public string SiteName { get; set; }

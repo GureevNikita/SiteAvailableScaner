@@ -1,6 +1,6 @@
 namespace SiteAvailableScanner.Domain;
 
-public class SiteCheck
+public class CheckResult
 {
     public AvailableStatus Status  { get; set; }
     TimeSpan Time { get; set; }

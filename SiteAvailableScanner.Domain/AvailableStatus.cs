@@ -2,7 +2,7 @@ namespace SiteAvailableScanner.Domain;
 
 public enum AvailableStatus
 {
-    available,
-    unavailable,
-    slowed
+    Available,
+    Unavailable,
+    Slowed
 }

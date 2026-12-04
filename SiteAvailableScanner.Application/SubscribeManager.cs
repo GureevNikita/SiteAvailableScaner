@@ -5,7 +5,7 @@ namespace SiteAvailableScanner.Application;
 public class SubscribeManager
 {
     private readonly Dictionary<Guid, User> _users = new();
-    private readonly Dictionary<Guid, Site> _sites = new();
+    private readonly Dictionary<Guid, SiteMonitor> _sites = new();
 
     public void AddSubscription(Subscription subscription)
     {
@@ -33,10 +33,10 @@ public class SubscribeManager
         return false;
     }
 
-    public bool AddSite(Site site) => _sites.TryAdd(site.Id, site);
+    public bool AddSite(SiteMonitor siteMonitor) => _sites.TryAdd(siteMonitor.Id, siteMonitor);
     public bool RemoveSite(Guid siteId) => _sites.Remove(siteId);
 
-    public IEnumerable<(Guid siteId, Site site)> GetSites()
+    public IEnumerable<(Guid siteId, SiteMonitor site)> GetSites()
     {
         foreach (var (siteId, site) in _sites)
             yield return (siteId, site);
