@@ -2,4 +2,4 @@
 
 namespace SiteAvailableScanner.Domain.ValueObjects;
 
-public sealed record LastCheckSnapshot(CheckStatus Status, DateTimeOffset CheckedAt, TimeSpan ResponseTime);
+public record LastCheckSnapshot(CheckStatus Status, DateTimeOffset CheckedAt, TimeSpan ResponseTime);
