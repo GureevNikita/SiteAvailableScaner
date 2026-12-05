@@ -8,7 +8,7 @@ public class User
     private readonly List<EmailAddress> _emails = [];
 
     public Guid Id { get; } = Guid.NewGuid();
-    public string Username { get; private set;  }
+    public string Username { get; private set; }
     public IReadOnlyCollection<EmailAddress> Emails => _emails;
 
     private User(string name) => Username = name;
@@ -32,7 +32,4 @@ public class User
     {
         throw new NotImplementedException();
     }
-
-
-    public List<Subscription_WILL_BE_DELETED> Subscriptions_WILL_BE_DELETED { get; set; }
 }

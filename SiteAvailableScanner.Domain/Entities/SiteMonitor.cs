@@ -69,6 +69,4 @@ public class SiteMonitor
     public bool IsDueForCheck(DateTimeOffset utcNow) => throw new NotImplementedException();
 
     public StatusTransition? ApplyCheckResult(CheckResult result) => throw new NotImplementedException();
-
-    public List<Subscription_WILL_BE_DELETED> Subscriptions_WILL_BE_DELETED { get; set; } = [];
 }
