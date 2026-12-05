@@ -1,3 +1,5 @@
+using SiteAvailableScanner.Domain.ValueObjects;
+
 namespace SiteAvailableScanner.Domain;
 
 public class Subscription_WILL_BE_DELETED

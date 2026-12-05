@@ -12,20 +12,19 @@ public record ProbeOutcome
     public TimeSpan ResponseTime { get; }
     public int? StatusCode { get; } // Обычно HTTP, Но при расширении могут быть и другие протоколы
     public FailureReason? NetworkFailure { get; }
-    
+
     public ProbeOutcome(
         DateTimeOffset checkedAt,
         TimeSpan responseTime,
-        int? httpStatusCode = null,
+        int? statusCode = null,
         FailureReason? networkFailure = null)
     {
         if (responseTime < TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(responseTime), 
-                "Response time cannot be negative.");
+            throw new ArgumentOutOfRangeException(nameof(responseTime), "Response time cannot be negative.");
 
         CheckedAt = checkedAt;
         ResponseTime = responseTime;
-        StatusCode = httpStatusCode;
+        StatusCode = statusCode;
         NetworkFailure = networkFailure;
     }
 }

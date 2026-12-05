@@ -4,9 +4,9 @@ namespace SiteAvailableScanner.Domain.Errors;
 
 public static class EmailErrors
 {
-    public static readonly DomainError Empty =
+    public static DomainError Empty { get; } =
         new("Email.Empty", "Email address cannot be empty.");
 
-    public static readonly DomainError InvalidFormat =
+    public static DomainError InvalidFormat { get; } =
         new("Email.InvalidFormat", "Email address has an invalid format.");
 }

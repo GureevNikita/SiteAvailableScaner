@@ -2,7 +2,7 @@ using SiteAvailableScanner.Domain.Enums;
 using SiteAvailableScanner.Domain.Errors;
 using SiteAvailableScanner.Domain.Results;
 
-namespace SiteAvailableScanner.Domain;
+namespace SiteAvailableScanner.Domain.ValueObjects;
 
 public readonly record struct StatusTransition
 {

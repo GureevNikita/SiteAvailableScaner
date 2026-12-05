@@ -4,7 +4,8 @@ namespace SiteAvailableScanner.Domain.Errors;
 
 public static class StatusTransitionErrors
 {
-    public static readonly DomainError SameStatus =
-        new("StatusTransition.SameStatus",
+    public static DomainError SameStatus { get; } =
+        new(
+            "StatusTransition.SameStatus",
             "Status transition cannot have the same source and target status.");
 }

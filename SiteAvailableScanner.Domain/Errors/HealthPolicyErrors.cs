@@ -4,12 +4,12 @@ namespace SiteAvailableScanner.Domain.Errors;
 
 public static class HealthPolicyErrors
 {
-    public static readonly DomainError NonPositiveThreshold =
+    public static DomainError NonPositiveThreshold { get; } =
         new("HealthPolicy.NonPositiveThreshold", "Slow response threshold must be greater than zero.");
 
-    public static readonly DomainError EmptyStatusCodes =
+    public static DomainError EmptyStatusCodes { get; } =
         new("HealthPolicy.EmptyStatusCodes", "At least one expected HTTP status code must be provided.");
 
-    public static readonly DomainError InvalidStatusCode =
+    public static DomainError InvalidStatusCode { get; } =
         new("HealthPolicy.InvalidStatusCode", "HTTP status codes must be between 100 and 599.");
 }

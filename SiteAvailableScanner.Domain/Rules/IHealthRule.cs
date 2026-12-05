@@ -3,7 +3,7 @@
 namespace SiteAvailableScanner.Domain.Rules;
 
 /// <summary>
-/// Абстракция 
+/// Абстракция способа определения доступности сайта
 /// </summary>
 public interface IHealthRule
 {

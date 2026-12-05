@@ -11,4 +11,18 @@ public class CheckResult
     public DateTimeOffset CheckedAt { get; }
     public TimeSpan ResponseTime { get; }
     public FailureReason? FailureReason { get; }
+
+    public CheckResult(
+        Guid siteMonitorId, 
+        CheckStatus status, 
+        DateTimeOffset checkedAt, 
+        TimeSpan responseTime,
+        FailureReason? failureReason = null)
+    {
+        SiteMonitorId = siteMonitorId;
+        Status = status;
+        CheckedAt = checkedAt;
+        ResponseTime = responseTime;
+        FailureReason = failureReason;
+    }
 }
