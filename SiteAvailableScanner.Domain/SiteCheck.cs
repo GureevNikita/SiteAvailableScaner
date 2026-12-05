@@ -3,6 +3,6 @@ namespace SiteAwaliableScanner.Domain;
 public class SiteCheck
 {
     public AvailableStatus Status  { get; set; }
-    TimeSpan Time { get; set; }
-    int Ping { get; set; }
+    public TimeSpan Time { get; set; }
+    public int Ping { get; set; }
 }

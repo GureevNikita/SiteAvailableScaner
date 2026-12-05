@@ -2,7 +2,7 @@ namespace SiteAwaliableScanner.Domain;
 
 public class SiteAvailableReport
 {
-    SiteCheck LastCheck { get; set; }
-    Site Site { get; set; }
-    TimeSpan checkPeriod { get; set; }
+    public SiteCheck LastCheck { get; set; }
+    public Site Site { get; set; }
+    public TimeSpan checkPeriod { get; set; }
 }
