@@ -1,6 +1,6 @@
-﻿namespace SiteAvailableScanner.Domain.Result;
+﻿namespace SiteAvailableScanner.Domain.Results;
 
-public class Result<T> : Result
+public class Result<T> : Results.Result
 {
     private readonly T? _value;
 

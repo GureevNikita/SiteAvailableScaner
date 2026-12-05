@@ -1,4 +1,4 @@
-﻿namespace SiteAvailableScanner.Domain.Result;
+﻿namespace SiteAvailableScanner.Domain.Results;
 
 public record DomainError(string Code, string Message)
 {
