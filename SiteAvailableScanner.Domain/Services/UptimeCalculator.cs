@@ -7,7 +7,7 @@ namespace SiteAvailableScanner.Domain.Services;
 /// </summary>
 public static class UptimeCalculator
 {
-    public static double Calculate(IReadOnlyCollection<CheckResult> checkResults)
+    public static double Calculate(IEnumerable<CheckResult> checkResults)
     {
         throw new NotImplementedException();
     }
