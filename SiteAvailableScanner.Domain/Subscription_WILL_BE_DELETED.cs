@@ -7,5 +7,5 @@ public class Subscription_WILL_BE_DELETED
     public Guid UserId { get; set; }
     public Guid SiteId { get; set; }
 
-    public List<ChangeAvailabilityStatus> NotifyOnStatuses { get; set; } = [];
+    public List<StatusTransition> NotifyOnStatuses { get; set; } = [];
 }

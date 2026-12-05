@@ -5,7 +5,8 @@ namespace SiteAvailableScanner.Domain.Entities;
 public class User
 {
     public Guid Id { get; } = Guid.NewGuid();
-    public List<EmailAddress> Emails { get; } = [];
+    public string Name { get; }
+    private List<EmailAddress> _emails = [];
     
     
     

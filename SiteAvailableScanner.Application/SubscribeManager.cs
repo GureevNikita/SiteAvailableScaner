@@ -47,7 +47,7 @@ public class SubscribeManager
     {
         if (_sites.TryGetValue(siteId, out var site))
         {
-            subscriptions = site.Subscriptions;
+            subscriptions = site.Subscriptions_WILL_BE_DELETED;
             return true;
         }
 

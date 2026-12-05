@@ -1,3 +1,5 @@
+using SiteAvailableScanner.Domain.Entities;
+
 namespace SiteAvailableScanner.Domain;
 
 public class SiteAvailableReport
