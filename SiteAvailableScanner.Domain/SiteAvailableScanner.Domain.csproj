@@ -8,8 +8,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <Folder Include="Common\" />
-      <Folder Include="Rules\" />
       <Folder Include="Services\" />
     </ItemGroup>
 

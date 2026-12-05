@@ -1,6 +1,6 @@
 ﻿namespace SiteAvailableScanner.Domain.ValueObjects;
 
-public record EmailAddress
+public sealed record EmailAddress
 {
     
 }
