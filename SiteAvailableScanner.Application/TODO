@@ -1,0 +1,40 @@
+﻿Тут говорится о реализации Кости по тегу "application-http-probe"
+
+!!! Надо будет создать все необходимые Domain.Errors чтобы мочь их уже обрабатывать в Application
+(хотя возможно достаточно даже метода Result.Match будет), но все же. Иначе не будет ошибок для обработки
+
+а готовый код в Application Будет выглядет примерно так:
+в сценарии Application всё складывается в очень чистую цепочку из 4 шагов:
+var outcome = await _siteProbe.ProbeAsync(monitor.Url, monitor.Timeout, ct);
+var checkResult = _availabilityCalculator.Calculate(monitor.Id, outcome, monitor.HealthPolicy);
+var transition = monitor.ApplyCheckResult(checkResult);
+Сохраняем checkResult и monitor в репозитории (+ шлём уведомление, если transition != null && monitor.ShouldNotify(transition.Value)).
+
+//TODO
+Что нужно СОХРАНИТЬ из КОСТИНОГО кода
+Передачу HttpClient через конструктор (под IHttpClientFactory).
+HttpCompletionOption.ResponseHeadersRead — чтобы не скачивать всё тело страницы, а измерять отклик по заголовкам.
+Связку Stopwatch + CreateLinkedTokenSource + разделение catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) (это таймаут сайта) и catch (OperationCanceledException) { throw; } (это остановка нашего сервиса).
+
+//TODO
+Вырезать из HttpSiteAvailabilityChecker всю доменную логику (и переименовать в HttpSiteProbe):
+# Есть уже в SiteProbes HttpSiteProbe
+
+//TODO
+Убрать константы SlowThresholdMs и RequestTimeout — теперь порог медленности лежит в HealthPolicy (в Domain), а timeout приходит параметром в метод из SiteMonitor.Timeout.
+Убрать вычисление статуса (AvailableStatus.available / slowed / unavailable) и сборку SiteAvailableReport / SiteCheck — этим теперь занимается AvailabilityCalculator в Domain.
+Убрать проверку Uri.TryCreate(site.SiteName, ...) — метод сразу получает валидный Uri url.
+На выходе метод должен возвращать просто ProbeOutcome (CheckedAt = DateTimeOffset.UtcNow, ResponseTime, (int)response.StatusCode, NetworkFailure).
+
+
+//TODO
+Заменить пустой catch на нормальный маппинг сетевых ошибок в FailureReason (Domain/Enums):
+Сейчас в том коде пустой catch глотает вообще всё (даже баги кода) и просто возвращает false. Вместо этого:
+Таймаут (OperationCanceledException при живом внешнем токене) → FailureReason.Timeout.
+HttpRequestException → по его свойству HttpRequestError (в .NET 8) или InnerException разложить в DnsResolutionFailed, ConnectionFailed, TlsError (или InvalidResponse).
+Исключения чтения ответа (если не баг аргументов) → FailureReason.InvalidResponse.
+
+//TODO
+Упростить до 1 запроса за пробу (убрать Attempts = 3 и Median):
+ISiteProbe должен делать одну честную попытку и возвращать конкретный HttpStatusCode или конкретный FailureReason (медиана из 3 попыток размазывает, какой именно статус-код вернулся).
+Если позже захочется защиту от случайного моргания сети (3 попытки подряд), это легко навесить сверху как паттерн Декоратор над ISiteProbe — за это ещё и баллов за абстракции накинут, но саму базовую пробу усложнять не стоит.
