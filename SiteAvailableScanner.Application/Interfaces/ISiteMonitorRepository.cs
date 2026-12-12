@@ -6,7 +6,7 @@ public interface ISiteMonitorRepository
     Task<SiteMonitor?> GetByIdAsync(
         Guid ownerId, Guid monitorId, CancellationToken ct);
 
-    Task<IReadOnlyList<SiteMonitor>> GetByOwnerAsync(
+    Task<IReadOnlyList<SiteMonitor>> GetSiteMonitorsListByOwnerAsync(
         Guid ownerId, CancellationToken ct);
 
     Task<IReadOnlyList<SiteMonitor>> GetDueForCheckAsync(

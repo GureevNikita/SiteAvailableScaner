@@ -1,4 +1,3 @@
-using SiteAvailableScanner.Domain;
 using SiteAvailableScanner.Domain.Entities;
 using SiteAvailableScanner.Domain.Services;
 
@@ -13,15 +12,16 @@ public class MonitorCheckService(
     INotificationSender notifications,
     TimeProvider clock)
 {
-    public async Task CheckDueMonitorsAsync(CancellationToken ct = default)
+    public async Task CheckDueMonitorsAsync(CancellationToken ct = default) 
     {
+        var now = clock.GetUtcNow();
+        // проверить все мониторы у которых сейчас пришло время провериться
         var due = await monitors.GetDueForCheckAsync(clock.GetUtcNow(), ct);
-
         foreach (var monitor in due)
         {
             ct.ThrowIfCancellationRequested();
 
-            if (!monitor.IsDueForCheck(clock.GetUtcNow()))
+            if (!monitor.IsDueForCheck(now))
                 continue;
 
             await CheckOneAsync(monitor, ct);
