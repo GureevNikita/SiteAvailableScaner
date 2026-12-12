@@ -68,5 +68,8 @@ public class SiteMonitor
     public bool ShouldNotify(StatusTransition statusTransition) => throw new NotImplementedException();
     public bool IsDueForCheck(DateTimeOffset utcNow) => throw new NotImplementedException();
 
-    public StatusTransition? ApplyCheckResult(CheckResult result) => throw new NotImplementedException();
+    public StatusTransition? ApplyCheckResult(CheckResult result)
+    {
+        throw new NotImplementedException();
+    }
 }

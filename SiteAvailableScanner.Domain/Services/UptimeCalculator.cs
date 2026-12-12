@@ -5,10 +5,17 @@ namespace SiteAvailableScanner.Domain.Services;
 /// <summary>
 /// Считаем процент успешных проверок
 /// </summary>
-public static class UptimeCalculator
+public interface IUptimeCalculator
 {
-    public static double Calculate(IEnumerable<CheckResult> checkResults)
+    double Calculate(IEnumerable<CheckResult> checkResults);
+}
+
+public class UptimeCalculator : IUptimeCalculator
+{
+    // Считает процент успешных проверок
+    public double Calculate(IEnumerable<CheckResult> checkResults)
     {
-        throw new NotImplementedException();
+        // логика
+        throw  new NotImplementedException();
     }
 }

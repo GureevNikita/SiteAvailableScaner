@@ -8,10 +8,12 @@ namespace SiteAvailableScanner.Application;
 public class SiteMonitorService(IUserRepository users, ISiteMonitorRepository monitors)
 {
     // создает монитор и записывает его в DB 
-    public async Task<Result<SiteMonitor>> CreateNewMonitorAsync(Guid ownerId, MonitorSettings settings,
+    public async Task<Result<SiteMonitor>> CreateMonitorAsync(
+        Guid ownerId,
+        MonitorSettings settings,
         CancellationToken ct = default)
     {
-        if (await users.GetByIdAsync(ownerId, ct) is null)
+        if (await users.GetUserByIdAsync(ownerId, ct) is null)
             return Result<SiteMonitor>.Failure(ApplicationErrors.UserNotFound);
 
         var result = SiteMonitor.Create(
@@ -25,12 +27,12 @@ public class SiteMonitorService(IUserRepository users, ISiteMonitorRepository mo
         return result;
     }
     
-    // получает монитор из DB
+    // получает список мониторов юзера из DB
     public Task<IReadOnlyList<SiteMonitor>> GetMonitorListAsync(Guid ownerId, CancellationToken ct = default)
         => monitors.GetSiteMonitorsListByOwnerAsync(ownerId, ct);
 
-    // обновляет монитор из DB
-    public Task<Result> UpdateAsync(Guid ownerId, Guid monitorId, MonitorSettings settings,
+    // меняет монитор из DB
+    public Task<Result> ChangeAsync(Guid ownerId, Guid monitorId, MonitorSettings settings,
         CancellationToken ct = default)
         => ChangeAsync(ownerId, monitorId,
             monitor => monitor.UpdateSettings(
@@ -69,7 +71,7 @@ public class SiteMonitorService(IUserRepository users, ISiteMonitorRepository mo
         return Result.Success();
     }
     
-    
+    // вспомогательный метод для DRY
     private async Task<Result> ChangeAsync(
         Guid ownerId, Guid monitorId, Func<SiteMonitor, Result> change,
         CancellationToken ct)
