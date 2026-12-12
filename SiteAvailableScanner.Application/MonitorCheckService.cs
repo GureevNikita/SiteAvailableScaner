@@ -89,7 +89,13 @@ public class MonitorCheckService(
 
         if (owner is null || owner.Emails.Count == 0)
             return;
-
-        await notifications.SendAsync(owner, monitor, change, ct);
+        try
+        {
+            await notifications.SendAsync(owner, monitor, change, ct);
+        }
+        catch (AggregateException ex)
+        {
+            // отправка не удалась
+        }
     }
 }
