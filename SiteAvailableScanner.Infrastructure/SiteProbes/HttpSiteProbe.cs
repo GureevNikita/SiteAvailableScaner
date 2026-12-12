@@ -13,13 +13,7 @@ using System.Security.Authentication;
 public class HttpSiteProbe : ISiteProbe
 {
     private readonly HttpClient _httpClient;
-
-    /// <summary>
-    /// Рекомендуется передавать HttpClient из IHttpClientFactory
-    /// с Timeout = Timeout.InfiniteTimeSpan: таймаутом управляет сам probe.
-    /// (Если у клиента свой, более короткий Timeout, он тоже будет корректно
-    /// распознан как FailureReason.Timeout.)
-    /// </summary>
+    
     public HttpSiteProbe(HttpClient httpClient)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
@@ -52,16 +46,13 @@ public class HttpSiteProbe : ISiteProbe
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-
-            // ResponseHeadersRead: не скачиваем тело, замеряем время до получения заголовков.
+            
             using var response = await _httpClient
                 .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token)
                 .ConfigureAwait(false);
 
             stopwatch.Stop();
 
-            // Любой полученный HTTP-ответ — это не сетевая ошибка.
-            // Решение, считать ли код (404, 500...) сбоем, принимает вышестоящая логика.
             return new ProbeOutcome(
                 checkedAt,
                 stopwatch.Elapsed,
@@ -69,12 +60,10 @@ public class HttpSiteProbe : ISiteProbe
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            // Отмена инициирована вызывающим кодом — это не результат проверки.
             throw;
         }
         catch (OperationCanceledException)
         {
-            // Сработал наш таймаут (или таймаут самого HttpClient).
             stopwatch.Stop();
             return Failure(checkedAt, stopwatch.Elapsed, FailureReason.Timeout);
         }
@@ -90,7 +79,6 @@ public class HttpSiteProbe : ISiteProbe
         }
         catch (IOException)
         {
-            // Обрыв/некорректные данные при чтении ответа.
             stopwatch.Stop();
             return Failure(checkedAt, stopwatch.Elapsed, FailureReason.InvalidResponse);
         }
@@ -101,7 +89,6 @@ public class HttpSiteProbe : ISiteProbe
 
     private static FailureReason MapException(HttpRequestException ex)
     {
-        // .NET 8+: типизированная причина ошибки
         switch (ex.HttpRequestError)
         {
             case HttpRequestError.NameResolutionError:
@@ -118,8 +105,7 @@ public class HttpSiteProbe : ISiteProbe
             case HttpRequestError.HttpProtocolError:
                 return FailureReason.InvalidResponse;
         }
-
-        // Фолбэк: анализируем цепочку внутренних исключений
+        
         for (Exception? inner = ex.InnerException; inner is not null; inner = inner.InnerException)
         {
             switch (inner)
