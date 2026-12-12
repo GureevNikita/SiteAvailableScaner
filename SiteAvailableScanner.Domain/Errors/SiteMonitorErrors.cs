@@ -4,21 +4,21 @@ namespace SiteAvailableScanner.Domain.Errors;
 
 public static class SiteMonitorErrors
 {
-    public static DomainError EmptyName { get; } =
+    public static Error EmptyName { get; } =
         new("SiteMonitor.EmptyName", "Monitor name cannot be empty.");
 
-    public static DomainError NameTooLong { get; } =
+    public static Error NameTooLong { get; } =
         new("SiteMonitor.NameTooLong", "Monitor name is too long.");
 
-    public static DomainError InvalidUrl { get; } =
+    public static Error InvalidUrl { get; } =
         new("SiteMonitor.InvalidUrl", "URL must be an absolute URI.");
 
-    public static DomainError InvalidCheckInterval { get; } =
+    public static Error InvalidCheckInterval { get; } =
         new("SiteMonitor.InvalidCheckInterval", "Check interval must be positive.");
 
-    public static DomainError InvalidTimeout { get; } =
+    public static Error InvalidTimeout { get; } =
         new("SiteMonitor.InvalidTimeout", "Timeout must be positive.");
 
-    public static DomainError NullHealthPolicy { get; } =
+    public static Error NullHealthPolicy { get; } =
         new("SiteMonitor.NullHealthPolicy", "Health policy is required.");
 }

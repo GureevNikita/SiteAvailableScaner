@@ -13,7 +13,7 @@ public interface IUptimeCalculator
     double CalculateFailurePercent(
         IEnumerable<CheckResult> checkResults);
 
-    TimeSpan? CalculateAverageResponseTime(
+    TimeSpan? CalculateAverageResponseTime( 
         IEnumerable<CheckResult> checkResults);
 
     CheckStatus? GetLastStatus(

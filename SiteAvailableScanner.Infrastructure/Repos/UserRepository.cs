@@ -14,7 +14,7 @@ public class UserRepository : IUserRepository
         _connections = connections;
     }
 
-    public async Task<User?> GetByIdAsync(Guid id, CancellationToken ct)
+    public async Task<User?> GetUserByIdAsync(Guid id, CancellationToken ct)
     {
         await using var connection = await _connections.OpenAsync(ct);
         await using var command = connection.CreateCommand();
@@ -51,6 +51,7 @@ public class UserRepository : IUserRepository
 
         return username is null ? null : User.Restore(id, username, emails);
     }
+    
 
     public async Task AddAsync(User user, CancellationToken ct)
     {
