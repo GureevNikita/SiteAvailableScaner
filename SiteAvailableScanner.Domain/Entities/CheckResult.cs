@@ -25,4 +25,23 @@ public class CheckResult
         ResponseTime = responseTime;
         FailureReason = failureReason;
     }
+    private CheckResult(
+        Guid id,
+        Guid siteMonitorId,
+        CheckStatus status,
+        DateTimeOffset checkedAt,
+        TimeSpan responseTime,
+        FailureReason? failureReason)
+    {
+        Id = id;
+        SiteMonitorId = siteMonitorId;
+        Status = status;
+        CheckedAt = checkedAt;
+        ResponseTime = responseTime;
+        FailureReason = failureReason;
+    }
+    public static CheckResult Restore(
+        Guid id, Guid siteMonitorId, CheckStatus status,
+        DateTimeOffset checkedAt, TimeSpan responseTime, FailureReason? failureReason)
+        => new(id, siteMonitorId, status, checkedAt, responseTime, failureReason);
 }

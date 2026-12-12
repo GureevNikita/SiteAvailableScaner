@@ -22,6 +22,7 @@ public class SiteMonitor
     public bool IsPaused { get; private set; }
 
     private SiteMonitor(
+        Guid id,
         string name,
         Uri url,
         Guid userId,
@@ -30,6 +31,7 @@ public class SiteMonitor
         HealthPolicy healthPolicy,
         IEnumerable<StatusTransition> notifiableStatusTransitions)
     {
+        Id = id;
         Name = name;
         Url = url;
         UserId = userId;
@@ -49,6 +51,27 @@ public class SiteMonitor
         IEnumerable<StatusTransition>? notifiableStatusTransitions = null) // список переходов по умолчанию будет
     {
         throw new NotImplementedException();
+    }
+    
+    /// <summary>Только для восстановления из хранилища. Валидацию не выполняет.</summary>
+    public static SiteMonitor Restore(
+        Guid id,
+        Guid userId,
+        string name,
+        Uri url,
+        TimeSpan checkInterval,
+        TimeSpan timeout,
+        HealthPolicy healthPolicy,
+        IEnumerable<StatusTransition> notifiableStatusTransitions,
+        bool isPaused,
+        LastCheckSnapshot? lastCheckResult)
+    {
+        return new SiteMonitor(id, name, url, userId, checkInterval, timeout,
+            healthPolicy, notifiableStatusTransitions)
+        {
+            IsPaused = isPaused,
+            LastCheckResult = lastCheckResult
+        };
     }
 
     public Result UpdateSettings(
