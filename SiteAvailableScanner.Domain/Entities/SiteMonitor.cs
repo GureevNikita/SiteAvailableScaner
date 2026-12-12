@@ -61,6 +61,7 @@ public class SiteMonitor
         var transitions = notifiableStatusTransitions?.ToList() ?? GetDefaultTransitions().ToList();
 
         var monitor = new SiteMonitor(
+            Guid.NewGuid(),
             name.Trim(),
             url,
             userId,
