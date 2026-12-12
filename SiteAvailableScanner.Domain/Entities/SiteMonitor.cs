@@ -1,3 +1,5 @@
+using SiteAvailableScanner.Domain.Enums;
+using SiteAvailableScanner.Domain.Errors;
 using SiteAvailableScanner.Domain.Results;
 using SiteAvailableScanner.Domain.ValueObjects;
 
@@ -5,6 +7,8 @@ namespace SiteAvailableScanner.Domain.Entities;
 
 public class SiteMonitor
 {
+    private const int MaxNameLength = 100;
+
     public Guid Id { get; } = Guid.NewGuid();
     public string Name { get; private set; }
     public Uri Url { get; private set; }
@@ -48,9 +52,24 @@ public class SiteMonitor
         TimeSpan checkInterval,
         TimeSpan timeout,
         HealthPolicy healthPolicy,
-        IEnumerable<StatusTransition>? notifiableStatusTransitions = null) // список переходов по умолчанию будет
+        IEnumerable<StatusTransition>? notifiableStatusTransitions = null)
     {
-        throw new NotImplementedException();
+        var validation = ValidateParameters(name, url, checkInterval, timeout, healthPolicy);
+        if (validation.IsFailure)
+            return Result<SiteMonitor>.Failure(validation.Error);
+
+        var transitions = notifiableStatusTransitions?.ToList() ?? GetDefaultTransitions().ToList();
+
+        var monitor = new SiteMonitor(
+            name.Trim(),
+            url,
+            userId,
+            checkInterval,
+            timeout,
+            healthPolicy,
+            transitions);
+
+        return Result<SiteMonitor>.Success(monitor);
     }
     
     /// <summary>Только для восстановления из хранилища. Валидацию не выполняет.</summary>
@@ -82,14 +101,95 @@ public class SiteMonitor
         HealthPolicy healthPolicy,
         IEnumerable<StatusTransition> notifiableStatusTransitions)
     {
-        throw new NotImplementedException();
+        var validation = ValidateParameters(name, url, checkInterval, timeout, healthPolicy);
+        if (validation.IsFailure)
+            return validation;
+
+        Name = name.Trim();
+        Url = url;
+        CheckInterval = checkInterval;
+        Timeout = timeout;
+        HealthPolicy = healthPolicy;
+        NotifiableStatusTransitions = notifiableStatusTransitions.ToHashSet();
+
+        return Result.Success();
     }
 
-    public void Pause() => throw new NotImplementedException();
-    public void Resume() => throw new NotImplementedException();
+    public void Pause() => IsPaused = true;
 
-    public bool ShouldNotify(StatusTransition statusTransition) => throw new NotImplementedException();
-    public bool IsDueForCheck(DateTimeOffset utcNow) => throw new NotImplementedException();
+    public void Resume() => IsPaused = false;
 
-    public StatusTransition? ApplyCheckResult(CheckResult result) => throw new NotImplementedException();
+    public bool ShouldNotify(StatusTransition statusTransition) =>
+        NotifiableStatusTransitions.Contains(statusTransition);
+
+    public bool IsDueForCheck(DateTimeOffset utcNow)
+    {
+        if (IsPaused)
+            return false;
+
+        if (LastCheckResult is null)
+            return true;
+
+        return utcNow >= LastCheckResult.CheckedAt + CheckInterval;
+    }
+
+    public StatusTransition? ApplyCheckResult(CheckResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        var previousStatus = LastCheckResult?.Status;
+        LastCheckResult = new LastCheckSnapshot(result.Status, result.CheckedAt, result.ResponseTime);
+
+        if (previousStatus is null || previousStatus == result.Status)
+            return null;
+
+        var transitionResult = StatusTransition.Create(previousStatus.Value, result.Status);
+        return transitionResult.IsSuccess ? transitionResult.Value : null;
+    }
+
+    private static Result ValidateParameters(
+        string name,
+        Uri url,
+        TimeSpan checkInterval,
+        TimeSpan timeout,
+        HealthPolicy healthPolicy)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return Result.Failure(SiteMonitorErrors.EmptyName);
+
+        if (name.Trim().Length > MaxNameLength)
+            return Result.Failure(SiteMonitorErrors.NameTooLong);
+
+        if (url is null || !url.IsAbsoluteUri)
+            return Result.Failure(SiteMonitorErrors.InvalidUrl);
+
+        if (checkInterval <= TimeSpan.Zero)
+            return Result.Failure(SiteMonitorErrors.InvalidCheckInterval);
+
+        if (timeout <= TimeSpan.Zero)
+            return Result.Failure(SiteMonitorErrors.InvalidTimeout);
+
+        if (healthPolicy is null)
+            return Result.Failure(SiteMonitorErrors.NullHealthPolicy);
+
+        return Result.Success();
+    }
+
+    private static IEnumerable<StatusTransition> GetDefaultTransitions()
+    {
+        var statuses = Enum.GetValues<CheckStatus>();
+
+        foreach (var from in statuses)
+        {
+            foreach (var to in statuses)
+            {
+                if (from == to)
+                    continue;
+
+                var transition = StatusTransition.Create(from, to);
+                if (transition.IsSuccess)
+                    yield return transition.Value;
+            }
+        }
+    }
 }
