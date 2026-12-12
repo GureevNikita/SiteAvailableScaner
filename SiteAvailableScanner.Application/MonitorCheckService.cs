@@ -3,6 +3,7 @@ using SiteAvailableScanner.Domain.Entities;
 using SiteAvailableScanner.Domain.Results;
 using SiteAvailableScanner.Domain.Services;
 using System.Threading.Tasks;
+using SiteAvailableScanner.Domain.ValueObjects;
 
 namespace SiteAvailableScanner.Application;
 
@@ -36,19 +37,56 @@ public class MonitorCheckService(
             
         });
     }
+    public async Task<Result<CheckResult>> CheckOneMonitorAsync(
+        Guid ownerId,
+        Guid monitorId,
+        CancellationToken ct = default)
+    {
 
-    private async Task CheckOneAsync(SiteMonitor monitor, CancellationToken ct)
+        var monitor = await monitors.GetByIdAsync(
+            ownerId,
+            monitorId,
+            ct);
+
+        if (monitor is null)
+        {
+            return Result<CheckResult>.Failure(
+                ApplicationErrors.MonitorNotFound);
+        }
+        var checkResult = await CheckOneAsync(monitor, ct);
+
+        return Result<CheckResult>.Success(checkResult);
+    }
+    
+    private async Task<CheckResult> CheckOneAsync(
+        SiteMonitor monitor,
+        CancellationToken ct)
     {
         var outcome = await probe.ProbeAsync(monitor.Url, monitor.Timeout, ct);
         var checkResult = calculator.Calculate(monitor.Id, outcome, monitor.HealthPolicy);
-
         var transition = monitor.ApplyCheckResult(checkResult);
-        await writer.SaveAsync(monitor, checkResult, ct);
 
-        if (transition is not { } change || !monitor.ShouldNotify(change))
+        // writer должен сохранить CheckResult и SiteMonitor, желательно одной транзакцией
+        await writer.SaveAsync(monitor, checkResult, ct);
+        await NotifyIfNeededAsync(monitor, transition, ct);
+
+        return checkResult;
+    }
+    
+    private async Task NotifyIfNeededAsync(
+        SiteMonitor monitor,
+        StatusTransition? transition,
+        CancellationToken ct)
+    {
+        // Первый результат или повтор того же статус не должен вызывать уведомлениу
+        if (transition is not { } change)
+            return;
+
+        if (!monitor.ShouldNotify(change))
             return;
 
         var owner = await users.GetUserByIdAsync(monitor.UserId, ct);
+
         if (owner is null || owner.Emails.Count == 0)
             return;
 

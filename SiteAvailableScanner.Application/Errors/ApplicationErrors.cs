@@ -1,16 +1,15 @@
+using SiteAvailableScanner.Domain.Results;
+
 namespace SiteAvailableScanner.Application.Errors;
 
-internal static class ApplicationErrors
+public static class ApplicationErrors
 {
-    internal static readonly Domain.Results.Error UserNotFound =
+    public static Error UserNotFound { get; } =
         new("User.NotFound", "User was not found.");
-    
-    internal static readonly Domain.Results.Error UserAlreadyExists = 
-        new("User.AlreadyExists", "User was already exists.");
 
-    internal static readonly Domain.Results.Error MonitorNotFound =
+    public static Error MonitorNotFound { get; } =
         new("Monitor.NotFound", "Monitor was not found.");
 
-    internal static readonly Domain.Results.Error InvalidReportPeriod =
-        new("Report.InvalidPeriod", "The end must be later than the start.");
+    public static Error InvalidReportPeriod { get; } =
+        new("Report.InvalidPeriod", "The end of the period must be later than its start.");
 }
