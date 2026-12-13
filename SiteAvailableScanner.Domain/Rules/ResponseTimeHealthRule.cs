@@ -1,4 +1,5 @@
-﻿using SiteAvailableScanner.Domain.ValueObjects;
+using SiteAvailableScanner.Domain.Enums;
+using SiteAvailableScanner.Domain.ValueObjects;
 
 namespace SiteAvailableScanner.Domain.Rules;
 
@@ -9,6 +10,9 @@ public class ResponseTimeHealthRule : IHealthRule
 {
     public RuleEvaluation Evaluate(ProbeOutcome probeOutcome, HealthPolicy healthPolicy)
     {
-        throw new NotImplementedException();
+        if (probeOutcome.ResponseTime > healthPolicy.SlowResponseThreshold)
+            return new RuleEvaluation(CheckStatus.Slowed);
+
+        return new RuleEvaluation(CheckStatus.Available);
     }
 }
