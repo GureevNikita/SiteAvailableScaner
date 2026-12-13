@@ -10,7 +10,6 @@ public class NetworkHealthRule : IHealthRule
 {
     public RuleEvaluation Evaluate(ProbeOutcome probeOutcome, HealthPolicy healthPolicy)
     {
-        // сетевой сбой -> сайт недоступен
         if (probeOutcome.NetworkFailure is { } failure)
             return new RuleEvaluation(CheckStatus.Unavailable, failure);
 

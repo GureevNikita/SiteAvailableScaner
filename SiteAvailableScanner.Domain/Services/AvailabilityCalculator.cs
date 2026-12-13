@@ -42,7 +42,6 @@ public class AvailabilityCalculator
             worst.FailureReason);
     }
 
-    // чем больше число, тем хуже статус
     private static int Severity(CheckStatus status) => status switch
     {
         CheckStatus.Available => 0,
