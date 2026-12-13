@@ -7,7 +7,6 @@ namespace SiteAvailableScanner.Application;
 
 public class UserService(IUserRepository usersDb)
 {
-    // создает юзера и записывает его в DB 
     public async Task<Result<User>> CreateUserAsync(
         string name,
         IEnumerable<EmailAddress> emails,
@@ -31,8 +30,15 @@ public class UserService(IUserRepository usersDb)
 
         return Result<User>.Success(user);
     }
-
-    // меняет имя юзера из DB
+    
+    public async Task<Result<User>> GetUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await usersDb.GetUserByIdAsync(userId, ct);
+        return user is null
+            ? Result<User>.Failure(ApplicationErrors.UserNotFound)
+            : Result<User>.Success(user);
+    }
+    
     public async Task<Result> ChangeNameAsync(Guid userId, string newName, CancellationToken ct = default)
     {
         var user = await usersDb.GetUserByIdAsync(userId, ct);
@@ -46,8 +52,7 @@ public class UserService(IUserRepository usersDb)
         await usersDb.UpdateAsync(user, ct);
         return Result.Success();
     }
-
-    // добавляет юзеру Email в бд
+    
     public async Task<Result> AddEmailAsync(Guid userId, EmailAddress email, CancellationToken ct = default)
     {
         var user = await usersDb.GetUserByIdAsync(userId, ct);
@@ -61,8 +66,7 @@ public class UserService(IUserRepository usersDb)
         await usersDb.UpdateAsync(user, ct);
         return Result.Success();
     }
-
-    // удаляет юзеру Email в бд
+    
     public async Task<Result> RemoveEmailAsync(Guid userId, EmailAddress email, CancellationToken ct = default)
     {
         var user = await usersDb.GetUserByIdAsync(userId, ct);
