@@ -5,11 +5,6 @@ using SiteAvailableScanner.Domain.ValueObjects;
 
 namespace SiteAvailableScanner.Domain.Services;
 
-/// <summary>
-/// Превращает "сырой" ProbeOutcome в CheckResult.
-/// Каждое правило выносит свой вердикт, итоговым становится самый плохой:
-/// Unavailable хуже Slowed, Slowed хуже Available.
-/// </summary>
 public class AvailabilityCalculator
 {
     private readonly IReadOnlyCollection<IHealthRule> _rules; // Для DI
