@@ -4,10 +4,6 @@ public class EmailOptions
 {
     public const string SectionName = "Email";
 
-    /// <summary>
-    /// true - отправлять письма через SMTP.
-    /// false - только писать их в лоu.
-    /// </summary>
     public bool UseSmtp { get; set; } = false;
 
     public string Host { get; set; } = "";
