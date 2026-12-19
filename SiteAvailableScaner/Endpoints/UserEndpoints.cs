@@ -10,6 +10,9 @@ public static class UserEndpoints
     {
         var users = app.MapGroup("/api/users");
 
+        users.MapGet("/", async (UserService service, CancellationToken ct) =>
+            Results.Ok((await service.GetAllAsync(ct)).Select(UserSummary.From)));
+
         users.MapPost("/", async (CreateUserRequest request, UserService service, CancellationToken ct) =>
         {
             var emails = new List<EmailAddress>();

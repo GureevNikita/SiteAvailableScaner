@@ -31,6 +31,9 @@ public class UserService(IUserRepository usersDb)
         return Result<User>.Success(user);
     }
     
+    public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default)
+        => await usersDb.GetAllAsync(ct);
+
     public async Task<Result<User>> GetUserAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await usersDb.GetUserByIdAsync(userId, ct);
