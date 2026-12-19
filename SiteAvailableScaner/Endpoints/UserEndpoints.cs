@@ -34,6 +34,9 @@ public static class UserEndpoints
         users.MapGet("/{userId:guid}", async (Guid userId, UserService service, CancellationToken ct) =>
             (await service.GetUserAsync(userId, ct)).ToHttp(UserResponse.From));
 
+        users.MapDelete("/{userId:guid}", async (Guid userId, UserService service, CancellationToken ct) =>
+            (await service.DeleteAsync(userId, ct)).ToHttp());
+
         users.MapPut("/{userId:guid}/name",
             async (Guid userId, ChangeUserNameRequest request, UserService service, CancellationToken ct) =>
                 (await service.ChangeNameAsync(userId, request.Name, ct)).ToHttp());

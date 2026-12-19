@@ -8,4 +8,5 @@ public interface IUserRepository
     Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct);
     Task AddAsync(User user, CancellationToken ct);
     Task UpdateAsync(User user, CancellationToken ct);
+    Task DeleteAsync(Guid id, CancellationToken ct);
 }

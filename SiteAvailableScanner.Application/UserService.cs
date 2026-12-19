@@ -42,6 +42,16 @@ public class UserService(IUserRepository usersDb)
             : Result<User>.Success(user);
     }
     
+    public async Task<Result> DeleteAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await usersDb.GetUserByIdAsync(userId, ct);
+        if (user is null)
+            return Result.Failure(ApplicationErrors.UserNotFound);
+
+        await usersDb.DeleteAsync(userId, ct);
+        return Result.Success();
+    }
+
     public async Task<Result> ChangeNameAsync(Guid userId, string newName, CancellationToken ct = default)
     {
         var user = await usersDb.GetUserByIdAsync(userId, ct);
