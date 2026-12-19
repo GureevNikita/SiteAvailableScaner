@@ -9,6 +9,10 @@ public class InMemoryUserRepository : IUserRepository
 {
     public Dictionary<Guid, User> Users { get; } = new();
     public int UpdateCount { get; private set; }
+    public int DeleteCount { get; private set; }
+    
+    public Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<User>>(Users.Values.ToList());
 
     public Task<User?> GetUserByIdAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(Users.GetValueOrDefault(id));
@@ -23,6 +27,13 @@ public class InMemoryUserRepository : IUserRepository
     {
         Users[user.Id] = user;
         UpdateCount++;
+        return Task.CompletedTask;
+    }
+    
+    public Task DeleteAsync(Guid id, CancellationToken ct)
+    {
+        Users.Remove(id);
+        DeleteCount++;
         return Task.CompletedTask;
     }
 }

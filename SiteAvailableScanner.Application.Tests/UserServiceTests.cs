@@ -88,4 +88,83 @@ public class UserServiceTests
         Assert.Equal(UserErrors.EmailNotFound, result.Error);
         Assert.Equal(0, _users.UpdateCount);
     }
+
+    [Fact(DisplayName = "Получение всех пользователей, когда их нет -> пустой список")]
+    public async Task GetAll_NoUsers_ReturnsEmptyList()
+    {
+        var result = await _service.GetAllAsync();
+
+        Assert.Empty(result);
+    }
+
+    [Fact(DisplayName = "Получение всех пользователей: возвращаются все сохранённые")]
+    public async Task GetAll_ReturnsAllUsers()
+    {
+        var first = NewUser("Алиса");
+        var second = NewUser("Борис");
+        var third = NewUser("Виктор");
+        _users.Users[first.Id] = first;
+        _users.Users[second.Id] = second;
+        _users.Users[third.Id] = third;
+
+        var result = await _service.GetAllAsync();
+
+        Assert.Equal(3, result.Count);
+        Assert.Equivalent(
+            new[] { first.Id, second.Id, third.Id },
+            result.Select(u => u.Id));
+    }
+
+    [Fact(DisplayName = "Удаление существующего пользователя: он пропадает из хранилища")]
+    public async Task Delete_ExistingUser_RemovesUser()
+    {
+        var user = NewUser("Иван");
+        _users.Users[user.Id] = user;
+
+        var result = await _service.DeleteAsync(user.Id);
+
+        Assert.True(result.IsSuccess);
+        Assert.DoesNotContain(user.Id, _users.Users.Keys);
+        Assert.Equal(1, _users.DeleteCount);
+    }
+
+    [Fact(DisplayName = "Удаление пользователя не затрагивает остальных")]
+    public async Task Delete_ExistingUser_KeepsOtherUsers()
+    {
+        var toDelete = NewUser("Иван");
+        var other = NewUser("Пётр");
+        _users.Users[toDelete.Id] = toDelete;
+        _users.Users[other.Id] = other;
+
+        await _service.DeleteAsync(toDelete.Id);
+
+        Assert.Equal(other.Id, Assert.Single(_users.Users).Key);
+    }
+
+    [Fact(DisplayName = "Удаление несуществующего пользователя -> UserNotFound, удаление в БД не вызывается")]
+    public async Task Delete_UnknownUser_ReturnsUserNotFound()
+    {
+        var existing = NewUser("Иван");
+        _users.Users[existing.Id] = existing;
+
+        var result = await _service.DeleteAsync(Guid.NewGuid());
+
+        Assert.Equal(ApplicationErrors.UserNotFound, result.Error);
+        Assert.Equal(0, _users.DeleteCount);
+        Assert.Single(_users.Users);
+    }
+
+    [Fact(DisplayName = "Повторное удаление того же пользователя -> UserNotFound")]
+    public async Task Delete_SameUserTwice_SecondCallReturnsUserNotFound()
+    {
+        var user = NewUser("Иван");
+        _users.Users[user.Id] = user;
+
+        var first = await _service.DeleteAsync(user.Id);
+        var second = await _service.DeleteAsync(user.Id);
+
+        Assert.True(first.IsSuccess);
+        Assert.Equal(ApplicationErrors.UserNotFound, second.Error);
+        Assert.Equal(1, _users.DeleteCount);
+    }
 }
