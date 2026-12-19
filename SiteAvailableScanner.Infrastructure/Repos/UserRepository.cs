@@ -141,6 +141,15 @@ public class UserRepository : IUserRepository
         }
         return users;
     }
+    
+    public async Task DeleteAsync(Guid id, CancellationToken ct)
+    {
+        await using var connection = await _connections.OpenAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM users WHERE id = @id";
+        command.Parameters.AddWithValue("@id", id);
+        await command.ExecuteNonQueryAsync(ct);
+    }
 }
 
 // на старте приложения инициализация двух таблиц в БД
