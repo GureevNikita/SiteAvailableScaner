@@ -121,6 +121,26 @@ public class UserRepository : IUserRepository
             await command.ExecuteNonQueryAsync(ct);
         }
     }
+    
+    public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct)
+    {
+        await using var connection = await _connections.OpenAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, username FROM users ORDER BY username";
+        var ids = new List<Guid>();
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+        {
+            while (await reader.ReadAsync(ct))
+                ids.Add(Guid.Parse(reader.GetString(0)));
+        }
+        var users = new List<User>();
+        foreach (var id in ids)
+        {
+            var user = await GetUserByIdAsync(id, ct);
+            if (user is not null) users.Add(user);
+        }
+        return users;
+    }
 }
 
 // на старте приложения инициализация двух таблиц в БД
