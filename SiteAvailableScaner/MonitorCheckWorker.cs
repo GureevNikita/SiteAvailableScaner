@@ -12,7 +12,7 @@ public class MonitorCheckWorker(
         var interval = TimeSpan.FromSeconds(configuration.GetValue("Monitoring:PollIntervalSeconds", 10));
         using var timer = new PeriodicTimer(interval);
 
-        do
+        do // сделай сразу, а не жди, while (await timer.WaitForNextTickAsync(stoppingToken));
         {
             try
             {

@@ -1,6 +1,5 @@
 using SiteAvailableScaner.Contracts;
 using SiteAvailableScanner.Application;
-
 namespace SiteAvailableScaner.Endpoints;
 
 public static class MonitorEndpoints

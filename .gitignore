@@ -6,3 +6,7 @@ riderModule.iml
 
 # JetBrains Rider / IntelliJ
 .idea/
+.env
+.env.*
+!.env.example
+appsettings.json

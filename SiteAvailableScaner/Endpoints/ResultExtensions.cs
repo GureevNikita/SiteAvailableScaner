@@ -1,5 +1,4 @@
 using SiteAvailableScanner.Domain.Results;
-
 namespace SiteAvailableScaner.Endpoints;
 
 public static class ResultExtensions
