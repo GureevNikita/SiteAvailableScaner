@@ -1,24 +1,47 @@
+using FakeItEasy;
+using FakeItEasy.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using SiteAvailableScanner.Application.Errors;
+using SiteAvailableScanner.Domain.Entities;
 using SiteAvailableScanner.Domain.Enums;
 using SiteAvailableScanner.Domain.Rules;
 using SiteAvailableScanner.Domain.Services;
+using SiteAvailableScanner.Domain.ValueObjects;
 using static SiteAvailableScanner.Application.Tests.TestData;
 
 namespace SiteAvailableScanner.Application.Tests;
 
-
 public class MonitorCheckServiceTests
 {
-    private readonly InMemoryUserRepository _users = new();
-    private readonly InMemorySiteMonitorRepository _monitors = new();
-    private readonly FakeSiteProbe _site = new();
-    private readonly SpyMonitorCheckWriter _writer = new();
-    private readonly SpyNotificationSender _notifications = new();
+    private readonly IUserRepository _users = A.Fake<IUserRepository>();
+    private readonly ISiteMonitorRepository _monitors = A.Fake<ISiteMonitorRepository>();
+    private readonly ISiteProbe _site = A.Fake<ISiteProbe>();
+    private readonly IMonitorCheckWriter _writer = A.Fake<IMonitorCheckWriter>();
+    private readonly INotificationSender _notifications = A.Fake<INotificationSender>();
+
+    private readonly List<SiteMonitor> _stored = [];
+    private readonly User _owner = NewUser();
     private readonly MonitorCheckService _service;
 
     public MonitorCheckServiceTests()
     {
+        A.CallTo(() => _users.GetUserByIdAsync(A<Guid>._, A<CancellationToken>._))
+            .Returns((User?)null);
+        A.CallTo(() => _users.GetUserByIdAsync(_owner.Id, A<CancellationToken>._))
+            .Returns(_owner);
+        
+        A.CallTo(() => _monitors.GetByIdAsync(A<Guid>._, A<Guid>._, A<CancellationToken>._))
+            .Returns((SiteMonitor?)null);
+        
+        A.CallTo(() => _monitors.GetDueForCheckAsync(A<DateTimeOffset>._, A<CancellationToken>._))
+            .ReturnsLazily(call => Task.FromResult<IReadOnlyList<SiteMonitor>>(
+                _stored
+                    .Where(m => m.IsDueForCheck(call.GetArgument<DateTimeOffset>(0)))
+                    .ToList()));
+        
+        SiteResponds(Ok());
+
         var calculator = new AvailabilityCalculator(
         [
             new NetworkHealthRule(),
@@ -28,31 +51,50 @@ public class MonitorCheckServiceTests
 
         _service = new MonitorCheckService(
             _monitors, _users, _site, calculator, _writer, _notifications,
-            new FixedTimeProvider(Now), NullLogger<MonitorCheckService>.Instance);
+            new FakeTimeProvider(Now), NullLogger<MonitorCheckService>.Instance);
     }
 
-    private Domain.Entities.SiteMonitor AddMonitorWithOwner(
-        IEnumerable<Domain.ValueObjects.StatusTransition>? notifyOn = null)
+    private SiteMonitor Store(SiteMonitor monitor)
     {
-        var owner = NewUser();
-        _users.Users[owner.Id] = owner;
-
-        var monitor = NewMonitor(owner.Id, notifyOn: notifyOn);
-        _monitors.Monitors.Add(monitor);
+        _stored.Add(monitor);
+        A.CallTo(() => _monitors.GetByIdAsync(monitor.UserId, monitor.Id, A<CancellationToken>._))
+            .Returns(monitor);
         return monitor;
     }
+
+    private SiteMonitor AddMonitorWithOwner(IEnumerable<StatusTransition>? notifyOn = null) =>
+        Store(NewMonitor(_owner.Id, notifyOn: notifyOn));
+    
+    private void SiteResponds(ProbeOutcome outcome) =>
+        A.CallTo(() => _site.ProbeAsync(A<Uri>._, A<TimeSpan>._, A<CancellationToken>._))
+            .Returns(outcome);
+
+    private IReturnValueArgumentValidationConfiguration<Task<ProbeOutcome>> AnyProbe() =>
+        A.CallTo(() => _site.ProbeAsync(A<Uri>._, A<TimeSpan>._, A<CancellationToken>._));
+
+    private IReturnValueArgumentValidationConfiguration<Task> AnySave() =>
+        A.CallTo(() => _writer.SaveAsync(A<SiteMonitor>._, A<CheckResult>._, A<CancellationToken>._));
+
+    private IReturnValueArgumentValidationConfiguration<Task> AnyNotification() =>
+        A.CallTo(() => _notifications.SendAsync(
+            A<User>._, A<SiteMonitor>._, A<StatusTransition>._, A<CancellationToken>._));
+
 
     [Fact(DisplayName = "Сайт ответил 200 быстро -> Available, результат сохранён")]
     public async Task CheckOne_SiteIsOk_ReturnsAvailableAndSavesResult()
     {
         var monitor = AddMonitorWithOwner();
-        _site.Respond = _ => Ok();
+        SiteResponds(Ok());
 
         var result = await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(CheckStatus.Available, result.Value.Status);
-        Assert.Single(_writer.Saved);
+        A.CallTo(() => _writer.SaveAsync(
+                monitor,
+                A<CheckResult>.That.Matches(r => r.Status == CheckStatus.Available),
+                A<CancellationToken>._))
+            .MustHaveHappenedOnceExactly();
         Assert.Equal(CheckStatus.Available, monitor.LastCheckResult?.Status);
     }
 
@@ -60,7 +102,7 @@ public class MonitorCheckServiceTests
     public async Task CheckOne_SiteIsSlow_ReturnsSlowed()
     {
         var monitor = AddMonitorWithOwner();
-        _site.Respond = _ => Slow();
+        SiteResponds(Slow());
 
         var result = await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
@@ -72,7 +114,7 @@ public class MonitorCheckServiceTests
     public async Task CheckOne_SiteReturns500_ReturnsUnavailable()
     {
         var monitor = AddMonitorWithOwner();
-        _site.Respond = _ => ServerError();
+        SiteResponds(ServerError());
 
         var result = await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
@@ -84,7 +126,7 @@ public class MonitorCheckServiceTests
     public async Task CheckOne_SiteTimesOut_ReturnsUnavailable()
     {
         var monitor = AddMonitorWithOwner();
-        _site.Respond = _ => NoResponse();
+        SiteResponds(NoResponse());
 
         var result = await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
@@ -102,19 +144,19 @@ public class MonitorCheckServiceTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(ApplicationErrors.MonitorNotFound, result.Error);
-        Assert.Empty(_site.ProbedUrls);
-        Assert.Empty(_writer.Saved);
+        AnyProbe().MustNotHaveHappened();
+        AnySave().MustNotHaveHappened();
     }
 
     [Fact(DisplayName = "Первая проверка монитора уведомление не отправляет — не с чем сравнивать")]
     public async Task CheckOne_FirstCheck_DoesNotNotify()
     {
         var monitor = AddMonitorWithOwner();
-        _site.Respond = _ => ServerError();
+        SiteResponds(ServerError());
 
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
-        Assert.Empty(_notifications.Sent);
+        AnyNotification().MustNotHaveHappened();
     }
 
     [Fact(DisplayName = "Сайт был доступен и упал -> владелец получает уведомление Available -> Unavailable")]
@@ -122,28 +164,32 @@ public class MonitorCheckServiceTests
     {
         var monitor = AddMonitorWithOwner();
 
-        _site.Respond = _ => Ok();
+        SiteResponds(Ok());
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
-        _site.Respond = _ => ServerError();
+        SiteResponds(ServerError());
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
-        var sent = Assert.Single(_notifications.Sent);
-        Assert.Equal(CheckStatus.Available, sent.From);
-        Assert.Equal(CheckStatus.Unavailable, sent.To);
+        A.CallTo(() => _notifications.SendAsync(
+                _owner,
+                monitor,
+                Transition(CheckStatus.Available, CheckStatus.Unavailable),
+                A<CancellationToken>._))
+            .MustHaveHappenedOnceExactly();
+        AnyNotification().MustHaveHappenedOnceExactly();
     }
 
     [Fact(DisplayName = "Статус не изменился -> повторное уведомление не отправляется")]
     public async Task CheckOne_SameStatusTwice_DoesNotNotify()
     {
         var monitor = AddMonitorWithOwner();
-        _site.Respond = _ => Ok();
+        SiteResponds(Ok());
 
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
-        Assert.Empty(_notifications.Sent);
-        Assert.Equal(2, _writer.Saved.Count);
+        AnyNotification().MustNotHaveHappened();
+        AnySave().MustHaveHappenedTwiceExactly();
     }
 
     [Fact(DisplayName = "Уведомления приходят только о тех переходах, которые выбрал пользователь")]
@@ -151,65 +197,60 @@ public class MonitorCheckServiceTests
     {
         var monitor = AddMonitorWithOwner(notifyOn: [Transition(CheckStatus.Available, CheckStatus.Unavailable)]);
 
-        _site.Respond = _ => Ok();
+        SiteResponds(Ok());
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
-        _site.Respond = _ => Slow();
+        SiteResponds(Slow());
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
-        Assert.Empty(_notifications.Sent);
+        AnyNotification().MustNotHaveHappened();
     }
 
     [Fact(DisplayName = "Ошибка отправки письма не ломает проверку — результат всё равно сохранён")]
     public async Task CheckOne_NotificationFails_CheckStillSucceeds()
     {
         var monitor = AddMonitorWithOwner();
-        _notifications.FailWith = new InvalidOperationException("SMTP is down");
+        AnyNotification().Throws(new InvalidOperationException("SMTP is down"));
 
-        _site.Respond = _ => Ok();
+        SiteResponds(Ok());
         await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
-        _site.Respond = _ => ServerError();
+        SiteResponds(ServerError());
         var result = await _service.CheckOneMonitorAsync(monitor.UserId, monitor.Id);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(2, _writer.Saved.Count);
+        AnyNotification().MustHaveHappenedOnceExactly();
+        AnySave().MustHaveHappenedTwiceExactly();
     }
 
     [Fact(DisplayName = "Плановая проверка: проверяются только мониторы, у которых пришло время, пауза пропускается")]
     public async Task CheckDue_ChecksOnlyActiveMonitors()
     {
-        var owner = NewUser();
-        _users.Users[owner.Id] = owner;
-
-        var active = NewMonitor(owner.Id, url: "https://active.example.com");
-        var paused = NewMonitor(owner.Id, url: "https://paused.example.com");
+        var active = Store(NewMonitor(_owner.Id, url: "https://active.example.com"));
+        var paused = Store(NewMonitor(_owner.Id, url: "https://paused.example.com"));
         paused.Pause();
-        _monitors.Monitors.AddRange([active, paused]);
 
         await _service.CheckDueMonitorsAsync();
 
-        var probed = Assert.Single(_site.ProbedUrls);
-        Assert.Equal(active.Url, probed);
+        A.CallTo(() => _site.ProbeAsync(active.Url, A<TimeSpan>._, A<CancellationToken>._))
+            .MustHaveHappenedOnceExactly();
+        AnyProbe().MustHaveHappenedOnceExactly();
     }
 
     [Fact(DisplayName = "Плановая проверка: сбой на одном мониторе не мешает проверить остальные")]
     public async Task CheckDue_OneMonitorThrows_OthersAreStillChecked()
     {
-        var owner = NewUser();
-        _users.Users[owner.Id] = owner;
+        var broken = Store(NewMonitor(_owner.Id, url: "https://broken.example.com"));
+        var healthy = Store(NewMonitor(_owner.Id, url: "https://healthy.example.com"));
 
-        var broken = NewMonitor(owner.Id, url: "https://broken.example.com");
-        var healthy = NewMonitor(owner.Id, url: "https://healthy.example.com");
-        _monitors.Monitors.AddRange([broken, healthy]);
-
-        _site.Respond = url => url == broken.Url
-            ? throw new InvalidOperationException("unexpected bug")
-            : Ok();
+        A.CallTo(() => _site.ProbeAsync(broken.Url, A<TimeSpan>._, A<CancellationToken>._))
+            .Throws(new InvalidOperationException("unexpected bug"));
 
         await _service.CheckDueMonitorsAsync();
 
-        var saved = Assert.Single(_writer.Saved);
-        Assert.Equal(healthy.Id, saved.SiteMonitorId);
+        A.CallTo(() => _writer.SaveAsync(
+                healthy, A<CheckResult>._, A<CancellationToken>._))
+            .MustHaveHappenedOnceExactly();
+        AnySave().MustHaveHappenedOnceExactly();
     }
 }

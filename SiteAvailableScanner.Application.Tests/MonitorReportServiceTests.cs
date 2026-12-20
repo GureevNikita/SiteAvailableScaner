@@ -1,3 +1,4 @@
+using FakeItEasy;
 using SiteAvailableScanner.Application.Errors;
 using SiteAvailableScanner.Domain.Entities;
 using SiteAvailableScanner.Domain.Enums;
@@ -6,24 +7,32 @@ using static SiteAvailableScanner.Application.Tests.TestData;
 
 namespace SiteAvailableScanner.Application.Tests;
 
-
 public class MonitorReportServiceTests
 {
-    private readonly InMemorySiteMonitorRepository _monitors = new();
-    private readonly InMemoryCheckResultRepository _checkResults = new();
+    private readonly ISiteMonitorRepository _monitors = A.Fake<ISiteMonitorRepository>();
+    private readonly ICheckResultRepository _checkResults = A.Fake<ICheckResultRepository>();
+    private readonly List<CheckResult> _history = [];
     private readonly MonitorReportService _service;
     private readonly SiteMonitor _monitor;
 
     public MonitorReportServiceTests()
     {
-        _service = new MonitorReportService(_monitors, _checkResults, new UptimeCalculator());
-
         _monitor = NewMonitor(Guid.NewGuid());
-        _monitors.Monitors.Add(_monitor);
+        
+        A.CallTo(() => _monitors.GetByIdAsync(A<Guid>._, A<Guid>._, A<CancellationToken>._))
+            .Returns((SiteMonitor?)null);
+        A.CallTo(() => _monitors.GetByIdAsync(_monitor.UserId, _monitor.Id, A<CancellationToken>._))
+            .Returns(_monitor);
+        
+        A.CallTo(() => _checkResults.GetForPeriodAsync(
+                A<Guid>._, A<DateTimeOffset>._, A<DateTimeOffset>._, A<CancellationToken>._))
+            .ReturnsLazily(() => Task.FromResult<IReadOnlyList<CheckResult>>(_history.ToList()));
+
+        _service = new MonitorReportService(_monitors, _checkResults, new UptimeCalculator());
     }
 
     private void AddCheck(CheckStatus status, int responseMs, int minutesAgo) =>
-        _checkResults.Results.Add(new CheckResult(
+        _history.Add(new CheckResult(
             _monitor.Id, status, Now.AddMinutes(-minutesAgo), TimeSpan.FromMilliseconds(responseMs)));
 
     [Fact(DisplayName = "Отчёт: считает проверки, падения, аптайм (Slowed тоже считается доступным) и последний статус")]
@@ -33,16 +42,20 @@ public class MonitorReportServiceTests
         AddCheck(CheckStatus.Slowed, responseMs: 300, minutesAgo: 20);
         AddCheck(CheckStatus.Unavailable, responseMs: 5000, minutesAgo: 10);
         AddCheck(CheckStatus.Available, responseMs: 200, minutesAgo: 1);
+        var from = Now.AddHours(-1);
 
-        var result = await _service.GetAsync(_monitor.UserId, _monitor.Id, Now.AddHours(-1), Now);
+        var result = await _service.GetAsync(_monitor.UserId, _monitor.Id, from, Now);
 
         Assert.True(result.IsSuccess);
         var report = result.Value;
         Assert.Equal(4, report.CheckCount);
         Assert.Equal(1, report.FailureCount);
         Assert.Equal(75, report.UptimePercent);
-        Assert.Equal(200, report.AverageResponseTimeMs); // (100 + 300 + 200) / 3 — падения не учитываются
+        Assert.Equal(200, report.AverageResponseTimeMs);
         Assert.Equal(CheckStatus.Available, report.LastStatus);
+        
+        A.CallTo(() => _checkResults.GetForPeriodAsync(_monitor.Id, from, Now, A<CancellationToken>._))
+            .MustHaveHappenedOnceExactly();
     }
 
     [Fact(DisplayName = "Отчёт без проверок за период — пустой, но не ошибка")]
@@ -62,6 +75,7 @@ public class MonitorReportServiceTests
         var result = await _service.GetAsync(_monitor.UserId, _monitor.Id, Now, Now.AddHours(-1));
 
         Assert.Equal(ApplicationErrors.InvalidReportPeriod, result.Error);
+        A.CallTo(_checkResults).MustNotHaveHappened();
     }
 
     [Fact(DisplayName = "Отчёт по чужому монитору -> MonitorNotFound")]
