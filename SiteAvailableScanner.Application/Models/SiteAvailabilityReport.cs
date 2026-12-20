@@ -1,6 +1,6 @@
 using SiteAvailableScanner.Domain.Enums;
 
-namespace SiteAvailableScanner.Domain.Reports;
+namespace SiteAvailableScanner.Application.Models;
 
 public sealed record SiteAvailabilityReport(
     int CheckCount,

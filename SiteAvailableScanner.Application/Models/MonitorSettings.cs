@@ -1,6 +1,6 @@
 using SiteAvailableScanner.Domain.ValueObjects;
 
-namespace SiteAvailableScanner.Application;
+namespace SiteAvailableScanner.Application.Models;
 
 public record MonitorSettings(
     string Name,

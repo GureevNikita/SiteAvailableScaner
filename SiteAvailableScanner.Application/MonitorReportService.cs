@@ -1,7 +1,7 @@
 using SiteAvailableScanner.Application.Errors;
+using SiteAvailableScanner.Application.Models;
 using SiteAvailableScanner.Domain.Enums;
 using SiteAvailableScanner.Domain.Results;
-using SiteAvailableScanner.Domain.Reports;
 using SiteAvailableScanner.Domain.Services;
 
 namespace SiteAvailableScanner.Application;
@@ -30,7 +30,7 @@ public class MonitorReportService(
             return Result<SiteAvailabilityReport>.Failure(ApplicationErrors.MonitorNotFound);
 
         var checkResults = await checkResultsDb.GetForPeriodAsync(monitor.Id, from, to, ct);
-        var resultArray = checkResults.ToArray(); // пока так, лень исправлять
+        var resultArray = checkResults.ToArray();
         
         var failureCount = resultArray.Count(result => result.Status == CheckStatus.Unavailable);
         
