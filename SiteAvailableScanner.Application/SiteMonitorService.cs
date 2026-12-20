@@ -1,4 +1,5 @@
 using SiteAvailableScanner.Application.Errors;
+using SiteAvailableScanner.Application.Models;
 using SiteAvailableScanner.Domain.Entities;
 using SiteAvailableScanner.Domain.Results;
 

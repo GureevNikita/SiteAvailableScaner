@@ -1,3 +1,4 @@
+using SiteAvailableScanner.Application.Models;
 using SiteAvailableScanner.Domain.Entities;
 using SiteAvailableScanner.Domain.Enums;
 using SiteAvailableScanner.Domain.ValueObjects;
