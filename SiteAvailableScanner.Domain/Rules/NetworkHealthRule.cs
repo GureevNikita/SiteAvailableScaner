@@ -1,4 +1,5 @@
-﻿using SiteAvailableScanner.Domain.ValueObjects;
+using SiteAvailableScanner.Domain.Enums;
+using SiteAvailableScanner.Domain.ValueObjects;
 
 namespace SiteAvailableScanner.Domain.Rules;
 
@@ -9,6 +10,9 @@ public class NetworkHealthRule : IHealthRule
 {
     public RuleEvaluation Evaluate(ProbeOutcome probeOutcome, HealthPolicy healthPolicy)
     {
-        throw new NotImplementedException();
+        if (probeOutcome.NetworkFailure is { } failure)
+            return new RuleEvaluation(CheckStatus.Unavailable, failure);
+
+        return new RuleEvaluation(CheckStatus.Available);
     }
 }

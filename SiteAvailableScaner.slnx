@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="SiteAvailableScaner/SiteAvailableScaner.csproj" />
+  <Project Path="SiteAvailableScanner.Application.Tests/SiteAvailableScanner.Application.Tests.csproj" />
   <Project Path="SiteAvailableScanner.Application/SiteAvailableScanner.Application.csproj" />
   <Project Path="SiteAvailableScanner.Domain/SiteAvailableScanner.Domain.csproj" />
   <Project Path="SiteAvailableScanner.Infrastructure/SiteAvailableScanner.Infrastructure.csproj" />

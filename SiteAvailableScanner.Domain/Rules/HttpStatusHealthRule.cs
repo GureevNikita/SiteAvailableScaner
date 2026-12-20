@@ -1,4 +1,5 @@
-﻿using SiteAvailableScanner.Domain.ValueObjects;
+using SiteAvailableScanner.Domain.Enums;
+using SiteAvailableScanner.Domain.ValueObjects;
 
 namespace SiteAvailableScanner.Domain.Rules;
 
@@ -9,6 +10,15 @@ public class HttpStatusHealthRule : IHealthRule
 {
     public RuleEvaluation Evaluate(ProbeOutcome probeOutcome, HealthPolicy healthPolicy)
     {
-        throw new NotImplementedException();
+        if (probeOutcome.NetworkFailure is not null)
+            return new RuleEvaluation(CheckStatus.Available);
+
+        if (probeOutcome.StatusCode is not { } code)
+            return new RuleEvaluation(CheckStatus.Unavailable, FailureReason.InvalidResponse);
+
+        if (!healthPolicy.ExpectedStatusCodes.Contains(code))
+            return new RuleEvaluation(CheckStatus.Unavailable, FailureReason.UnexpectedStatusCode);
+
+        return new RuleEvaluation(CheckStatus.Available);
     }
 }

@@ -1,4 +1,5 @@
-﻿using SiteAvailableScanner.Domain.Entities;
+using SiteAvailableScanner.Domain.Entities;
+using SiteAvailableScanner.Domain.Enums;
 using SiteAvailableScanner.Domain.Rules;
 using SiteAvailableScanner.Domain.ValueObjects;
 
@@ -6,16 +7,41 @@ namespace SiteAvailableScanner.Domain.Services;
 
 public class AvailabilityCalculator
 {
-    
     private readonly IReadOnlyCollection<IHealthRule> _rules; // Для DI
 
     public AvailabilityCalculator(IEnumerable<IHealthRule> rules)
     {
         _rules = rules.ToArray();
     }
-    
+
     public CheckResult Calculate(Guid siteMonitorId, ProbeOutcome probeOutcome, HealthPolicy healthPolicy)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(probeOutcome);
+        ArgumentNullException.ThrowIfNull(healthPolicy);
+
+        var worst = new RuleEvaluation(CheckStatus.Available);
+
+        foreach (var rule in _rules)
+        {
+            var evaluation = rule.Evaluate(probeOutcome, healthPolicy);
+
+            if (Severity(evaluation.CheckStatus) > Severity(worst.CheckStatus))
+                worst = evaluation;
+        }
+
+        return new CheckResult(
+            siteMonitorId,
+            worst.CheckStatus,
+            probeOutcome.CheckedAt,
+            probeOutcome.ResponseTime,
+            worst.FailureReason);
     }
+
+    private static int Severity(CheckStatus status) => status switch
+    {
+        CheckStatus.Available => 0,
+        CheckStatus.Slowed => 1,
+        CheckStatus.Unavailable => 2,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
 }
